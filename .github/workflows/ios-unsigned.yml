@@ -3,6 +3,7 @@ name: Rocket Skate IPA Unsigned
 
 on:
   workflow_dispatch:
+  push:
 
 permissions:
   contents: read
@@ -23,7 +24,16 @@ jobs:
       - name: Preparar HTML
         run: |
           mkdir -p www
-          cp Index.html www/index.html
+
+          if [ -f Index.html ]; then
+            cp Index.html www/index.html
+          elif [ -f index.html ]; then
+            cp index.html www/index.html
+          else
+            echo "No se encontró el HTML"
+            exit 1
+          fi
+
           npm init -y
 
       - name: Instalar Capacitor
@@ -46,7 +56,7 @@ jobs:
           npx cap add ios
           npx cap sync ios
 
-      - name: Compilar IPA
+      - name: Compilar aplicación
         run: |
           xcodebuild \
             -project ios/App/App.xcodeproj \
