@@ -1,0 +1,38 @@
+workflows:
+  ios-unsigned:
+    name: iOS unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    scripts:
+      - name: Preparar app
+        script: |
+          set -e
+          mkdir -p www
+          cp index.html www/index.html
+          npm init -y
+          npm install @capacitor/core @capacitor/ios
+          npm install -D @capacitor/cli
+          cat > capacitor.config.json <<'JSON'
+          {
+            "appId": "com.lautaro.skate",
+            "appName": "Skate",
+            "webDir": "www"
+          }
+          JSON
+          npx cap add ios
+          npx cap sync ios
+      - name: Crear IPA
+        script: |
+          set -e
+          cd ios/App
+          if [ -d "App.xcworkspace" ]; then
+            xcodebuild archive -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -archivePath "$CM_BUILD_DIR/App.xcarchive" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+          else
+            xcodebuild archive -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -archivePath "$CM_BUILD_DIR/App.xcarchive" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+          fi
+          mkdir -p "$CM_BUILD_DIR/Payload"
+          cp -R "$CM_BUILD_DIR/App.xcarchive/Products/Applications/App.app" "$CM_BUILD_DIR/Payload/"
+          cd "$CM_BUILD_DIR"
+          zip -r Skate.ipa Payload
+    artifacts:
+      - Skate.ipa
