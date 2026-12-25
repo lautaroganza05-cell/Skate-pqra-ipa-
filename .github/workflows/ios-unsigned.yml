@@ -1,0 +1,75 @@
+
+name: Rocket Skate IPA Unsigned
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Configurar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Preparar HTML
+        run: |
+          mkdir -p www
+          cp Index.html www/index.html
+          npm init -y
+
+      - name: Instalar Capacitor
+        run: |
+          npm install @capacitor/core@7 @capacitor/ios@7
+          npm install --save-dev @capacitor/cli@7
+
+      - name: Configurar aplicación
+        run: |
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.lautaroganza.rocketskate",
+            "appName": "ROCKET SKATE",
+            "webDir": "www"
+          }
+          EOF
+
+      - name: Crear proyecto iOS
+        run: |
+          npx cap add ios
+          npx cap sync ios
+
+      - name: Compilar IPA
+        run: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Empaquetar IPA
+        run: |
+          mkdir -p build/Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app build/Payload/
+          cd build
+          zip -qr rocket-skate-unsigned.ipa Payload
+
+      - name: Guardar IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rocket-Skate-Unsigned-IPA
+          path: build/rocket-skate-unsigned.ipa
+          retention-days: 7
